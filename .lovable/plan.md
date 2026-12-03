@@ -4,16 +4,15 @@
 
 **The architecture is broadly sound; a rewrite is not warranted. Data recovery and validation need attention before production use.** No code, dependencies, accounts, or database data changed. Only this **Code review** report was written.
 
-**Verified:** Pages, feature components, finance/backup layers, configuration, migrations, reference searches, and tests. **129 tests passed across 22 files.** Synthetic reproductions confirmed storage/import/date/CSV/cache findings; development logs confirmed page-download warnings.
+**Reviewed:** Pages/components, finance/cloud layers, config, migrations, references, and tests. **129 tests passed in 22 files.** Synthetic reproductions and development warnings support the findings.
 
 **Not verified:** Deployed build, live database state, real-account backup round-trip, or measured performance. Passing tests alone do not prove production readiness.
 
 ### Keep these strengths
 - Device storage is the main copy; ordinary finance features remain available without an account.
 - Cloud access is separated into screens → hooks → server functions → server-only helpers. Keep this structure; no additional Edge Functions/API layer is needed.
-- Chart calculations mostly live in independently testable helpers.
-- Production starts without sample transactions; demo loading is explicit/lazy. Demo records, example downloads, and test fixtures are intentional, not ghost code.
-- No application `any` usage; the largest handwritten file is the 346-line store.
+- Empty production start and optional lazy demo are correct; examples/test fixtures are intentional.
+- No application `any`; largest handwritten file: store, 346 lines.
 - Cloud lists fetch metadata with a ten-item limit matching retention.
 
 ## Critical fixes
@@ -84,14 +83,14 @@
 **Fix:** After validation, extract pure rules/selectors and a shared record form/form hook. Keep save/close/delete orchestration in screens; preserve existing cloud layers.
 
 ### 10. Three unused page exports impede automatic page downloads
-**Cost:** Page code can download earlier than necessary, particularly chart-related code.
+**Cost:** Unnecessary early downloads, particularly chart code.
 
 **Evidence:** Development logs warn that `ChartsPage`, `CategoriesPage`, and `PursesPage` exports will not be code-split; searches found no external consumers.
 
 **Fix:** Remove unused named exports, preserve registered pages; verify warnings/navigation. No byte/time savings measured.
 
 ### 11. Large histories lack a controlled rendering budget
-**Cost:** Responsiveness can degrade as records accumulate; magnitude is not benchmarked.
+**Cost:** Growing histories can slow interactions; impact is unmeasured.
 
 **Evidence:** Records/chart lists render all matches; category/purse rendering repeatedly scans transactions; paths repeatedly search arrays. ChartResult computes slices for bars and reaggregates on checkbox changes. Daily aggregation allocates every selected day; the picker permits 1900–2100. Each save rewrites the whole snapshot.
 
@@ -107,8 +106,8 @@ Tests lack corruption recovery, cross-tab/account transitions, deadlines, and fu
 
 Add regressions and real-chart integration coverage; tighten checks incrementally, document tests, replace parsing casts with validation. **No premium/VIP model exists; do not invent one.** Device finance/backup metadata already have distinct types.
 
-### 14. Update documentation and exceptional screens
-README describes an empty template; roadmap has a joined checklist line and omits later chart additions. Normal screens use tokens, but `error-page.ts` hardcodes a light fallback and some controls bypass Button. Update docs/exceptional controls without redesign; preserve fallback recovery.
+### 14. Documentation and fallback consistency
+README still describes an empty template; roadmap omits later chart work. The error fallback hardcodes light colors. Update docs and align fallback styling without redesign.
 
 ## Security scan summary
 
@@ -127,4 +126,4 @@ Approval authorizes **the first block only**. Each module starts with failing re
 5. **Small structural cleanup:** unused exports/UI first, then shared form and pure rules/selectors (9, 10, 12). No rewrite.
 6. **Production checks:** benchmark before optimizing, fill test gaps, tighten checks incrementally, update docs, obtain fresh security results (11, 13, 14).
 
-No implementation begins merely because the audit is complete.
+No implementation without approval.
