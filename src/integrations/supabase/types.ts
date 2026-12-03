@@ -22,12 +22,13 @@ export type Database = {
           device_label: string | null
           format_version: number
           id: string
-          payload: Json
+          payload: NonNullable<Json>
           purse_count: number
           record_count: number
           size_bytes: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           category_count?: number
           created_at?: string
@@ -35,7 +36,7 @@ export type Database = {
           device_label?: string | null
           format_version?: number
           id?: string
-          payload: Json
+          payload: NonNullable<Json>
           purse_count?: number
           record_count?: number
           size_bytes?: number
@@ -48,7 +49,7 @@ export type Database = {
           device_label?: string | null
           format_version?: number
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           purse_count?: number
           record_count?: number
           size_bytes?: number
