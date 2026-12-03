@@ -1,5 +1,11 @@
 # Cloud backup roadmap
 
+## Audit fix clusters
+- [ ] Cluster 1 (approved): protect device data and concurrent writes; shared validation and CSV fidelity; pure finance rules/selectors; account-scoped backups; calendar-date fixes and tighter types. Add regressions, run the full suite, verify preview flows, then pause.
+- [ ] Cluster 2 (awaiting “Proceed”): shared record form, view decomposition and ghost-code cleanup.
+- [ ] Cluster 3 (awaiting “Proceed”): request deadlines, recovery/loading states, measured performance and documentation.
+- [ ] Final audit reconciliation after all three clusters.
+
 - [x] Block 1: mailbox table, owner-only access and keep-10 rule.
 - [x] Block 2: authenticated backup clerk and validation tests; 93 tests pass, signed-in upload/list/get/delete and signed-out rejection verified.
 - [x] Block 3: backup hooks; 7 tests.
