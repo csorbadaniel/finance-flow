@@ -1,4 +1,5 @@
 import type { Category, FinanceState, Transaction, TransactionType } from "./types";
+import { toIsoDate } from "@/lib/dates";
 
 export { formatMoney } from "./currency";
 
@@ -9,8 +10,11 @@ export function getCategoryById(state: FinanceState, id: string): Category | und
 /** Returns ancestor chain root → leaf for a given category id. */
 export function getCategoryPath(state: FinanceState, id: string): Category[] {
   const out: Category[] = [];
+  const visited = new Set<string>();
   let current = getCategoryById(state, id);
   while (current) {
+    if (visited.has(current.id)) break;
+    visited.add(current.id);
     out.unshift(current);
     current = current.parentId ? getCategoryById(state, current.parentId) : undefined;
   }
@@ -34,8 +38,7 @@ export function getCategorySubtreeIds(state: FinanceState, rootId: string): Set<
 }
 
 export function isInCurrentMonth(isoDate: string, now: Date = new Date()): boolean {
-  const d = new Date(isoDate);
-  return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+  return isoDate.slice(0, 7) === toIsoDate(now).slice(0, 7);
 }
 
 export interface MonthSummary {

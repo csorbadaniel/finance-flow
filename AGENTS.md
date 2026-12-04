@@ -7,3 +7,10 @@
 - Log device mutation outcomes at the persistence boundary using action/event only, and share recoverable error-message handling at UI boundaries. Why: failed writes remain diagnosable without exposing financial data or losing actionable recovery instructions.
 
 - Chart filtering and daily/category aggregation live in the finance chart helpers; the chart screen coordinates explicit selections and the result renders them. Why: the date and drill-down rules remain testable independently from visualization.
+
+- Finance schemas are browser-safe and shared by hydration, imports, mutations and cloud snapshots; legacy conversion precedes validation. Why: no entry point can introduce finance data that another entry point rejects.
+- Keep finance mutation rules pure and persist validated commands in independent localStorage journal keys with an immutable baseline; the legacy snapshot is a compatibility cache. Why: overlapping tab writes cannot erase another tab's saved command, while ordinary mutations remain synchronous and offline.
+- Preserve damaged raw device data and require recovery export plus explicit reset; archive raw storage before resetting its journal epoch. Why: an invalid state must never be silently replaced or destroy the only recoverable copy.
+- Account subscriptions use one reference-counted session store; cloud list keys include the account identity and asynchronous mutations guard account/device changes. Why: stale account labels and late restores must not affect another account or newer device edits.
+- CSV has a versioned metadata row and preserves all finance fields through a maintained parser; accept legacy CSV explicitly. Why: transferring data must not silently discard currency, icons or chronological ordering.
+- Browser downloads use the shared download helper. Why: normal backups and recovery copies need identical file handling.

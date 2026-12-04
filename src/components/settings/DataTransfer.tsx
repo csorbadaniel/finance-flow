@@ -11,28 +11,19 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { exampleBackup, parseBackup, toCsv, toJson } from "@/lib/finance/backup";
 import { financeStore, useFinance } from "@/lib/finance/useFinance";
-
-/** Triggers a client-side file download. */
-function downloadFile(fileName: string, content: string, mimeType: string): void {
-  const blob = new Blob([content], { type: `${mimeType};charset=utf-8` });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  // Revoke later so the browser can start the download first.
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+import { todayIsoDate } from "@/lib/dates";
+import { downloadFile } from "@/lib/download";
+import { DeviceRecovery } from "./DeviceRecovery";
+import { useDeviceStatus } from "@/lib/finance/useFinance";
 
 function today(): string {
-  return new Date().toISOString().slice(0, 10);
+  return todayIsoDate();
 }
 
 /** Export and import of all records, categories and purses as CSV or JSON. */
 export function DataTransfer() {
   const state = useFinance();
+  const deviceStatus = useDeviceStatus();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isImporting, setIsImporting] = useState(false);
 
@@ -82,10 +73,11 @@ export function DataTransfer() {
 
   return (
     <div className="space-y-3">
+      <DeviceRecovery />
       <div className="flex flex-wrap gap-2">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" className="flex-1 min-w-[9rem]">
+            <Button variant="outline" className="flex-1 min-w-[9rem]" disabled={deviceStatus !== "ready"}>
               Export data
             </Button>
           </DropdownMenuTrigger>
@@ -98,7 +90,7 @@ export function DataTransfer() {
         <Button
           variant="outline"
           className="flex-1 min-w-[9rem]"
-          disabled={isImporting}
+          disabled={isImporting || deviceStatus !== "ready"}
           onClick={() => fileInputRef.current?.click()}
         >
           {isImporting ? "Importing…" : "Import data"}

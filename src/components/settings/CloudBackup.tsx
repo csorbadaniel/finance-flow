@@ -1,5 +1,5 @@
 import { getErrorMessage } from "@/lib/errors";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 
@@ -41,15 +41,16 @@ export function formatBackupSize(bytes: number): string {
 
 /** Manual cloud snapshots for signed-in members; guests see a sign-in invitation. */
 export function CloudBackup() {
-  const { isAuthenticated } = useAuth();
-  const backups = useCloudBackups(isAuthenticated);
+  const { isAuthenticated, userId } = useAuth();
+  const backups = useCloudBackups(isAuthenticated, userId);
   const upload = useUploadBackup();
   const restore = useRestoreBackup();
   const remove = useDeleteBackup();
   const [deviceLabel, setDeviceLabel] = useState("");
   const [pending, setPending] = useState<PendingAction>(null);
 
-  const parcels = (backups.data ?? []) as BackupParcel[];
+  const parcels = isAuthenticated ? backups.data ?? [] : [];
+  useEffect(() => { setPending(null); }, [userId, isAuthenticated]);
 
   const handleUpload = async () => {
     try {

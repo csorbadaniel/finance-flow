@@ -41,12 +41,18 @@ export async function listBackupParcels(context: BackupContext): Promise<BackupS
 export async function uploadBackupParcel(context: BackupContext, input: { payload: unknown; deviceLabel?: string }): Promise<BackupSummary> {
   return loggedOperation("upload", async () => {
     const { payload, sizeBytes } = prepareCloudPayload(input.payload);
+    const databasePayload = {
+      version: payload.version, exportedAt: payload.exportedAt, currency: payload.currency,
+      categories: payload.categories.map((category) => ({ ...category })),
+      purses: payload.purses.map((purse) => ({ ...purse })),
+      transactions: payload.transactions.map((transaction) => ({ ...transaction })),
+    } satisfies NonNullable<Json>;
     const { data, error } = await context.supabase.from("backups").insert({
       user_id: context.userId, format_version: BACKUP_VERSION,
       device_label: input.deviceLabel?.trim() || null,
       record_count: payload.transactions.length, category_count: payload.categories.length,
       purse_count: payload.purses.length, currency: payload.currency ?? "HUF", size_bytes: sizeBytes,
-      payload: JSON.parse(JSON.stringify(payload)) as Json,
+      payload: databasePayload,
     }).select(summaryColumns).single();
     if (error) databaseFailure("upload", error);
     if (!data) throw new Error("The parcel could not be uploaded. Please try again.");
