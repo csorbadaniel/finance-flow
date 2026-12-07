@@ -1,11 +1,12 @@
 import type { Transaction } from "../finance/types";
+import { toIsoDate } from "@/lib/dates";
 
 // ---- Transactions -------------------------------------------------------
 // Generate 36 transactions spread over the last ~90 days.
 function daysAgo(n: number): string {
   const d = new Date();
   d.setDate(d.getDate() - n);
-  return d.toISOString().slice(0, 10);
+  return toIsoDate(d);
 }
 
 interface TxnSeed {

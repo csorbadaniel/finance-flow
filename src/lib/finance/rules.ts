@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { getCategorySubtreeIds } from "./selectors";
-import { categorySchema, currencySchema, identifierSchema, transactionSchema, validateFinanceData, validateFinanceState } from "./validation";
+import { categorySchema, currencySchema, financeDataSchema, identifierSchema, transactionSchema, validateFinanceData, validateFinanceState } from "./validation";
 import type { FinanceState, Transaction } from "./types";
 
 const action = <T extends string>(value: T) => z.literal(value);
@@ -17,7 +17,7 @@ export const financeCommandSchema = z.discriminatedUnion("action", [
   z.object({ action: action("delete_purse"), id: identifierSchema }),
   z.object({ action: action("set_onboarding"), seen: z.boolean() }),
   z.object({ action: action("set_currency"), currency: currencySchema }),
-  z.object({ action: action("replace_data"), data: z.unknown() }),
+  z.object({ action: action("replace_data"), data: financeDataSchema }),
 ]);
 export type FinanceCommand = z.infer<typeof financeCommandSchema>;
 
@@ -39,7 +39,8 @@ export function applyFinanceCommand(state: FinanceState, command: FinanceCommand
     }
     case "update_record": {
       if (!state.transactions.some((transaction) => transaction.id === command.id)) throw new Error("Transaction not found");
-      next = { ...state, transactions: state.transactions.map((transaction) => transaction.id === command.id ? { ...transaction, ...command.patch } : transaction) };
+      const patch = command.patch.note === undefined ? command.patch : { ...command.patch, note: command.patch.note.trim() || undefined };
+      next = { ...state, transactions: state.transactions.map((transaction) => transaction.id === command.id ? { ...transaction, ...patch } : transaction) };
       break;
     }
     case "delete_record": next = { ...state, transactions: state.transactions.filter((transaction) => transaction.id !== command.id) }; break;

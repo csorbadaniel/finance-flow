@@ -9,6 +9,10 @@ const BASE_KEY = "financeflow.journal.base.v1";
 const ENTRY_PREFIX = "financeflow.journal.entry.v1.";
 const baseSchema = z.object({ epoch: z.string().min(1), state: z.unknown() });
 const entrySchema = z.object({ id: z.string().uuid(), order: z.number().int().nonnegative(), command: financeCommandSchema });
+type JournalEntry = z.infer<typeof entrySchema>;
+let snapshotCache: { raw: string | null; state: FinanceState } | null = null;
+let journalCache: { baseRaw: string | null; entries: string[]; state: FinanceState } | null = null;
+let entryCache = new Map<string, { raw: string; entry: JournalEntry }>();
 export type DeviceStatus = "ready" | "damaged" | "unavailable";
 
 export class DeviceSaveError extends Error {
@@ -31,24 +35,44 @@ function deviceStorage(): Storage | null {
 }
 
 function readJournal(storage: Storage) {
-  const raw = storage.getItem(STORAGE_KEY);
+  let raw: string | null;
+  let baseRaw: string | null;
+  const storedEntries: { key: string; raw: string }[] = [];
+  try {
+    raw = storage.getItem(STORAGE_KEY);
+    baseRaw = storage.getItem(BASE_KEY);
+    for (let index = 0; index < storage.length; index += 1) {
+      const key = storage.key(index);
+      if (!key?.startsWith(ENTRY_PREFIX)) continue;
+      const value = storage.getItem(key);
+      if (value !== null) storedEntries.push({ key, raw: value });
+    }
+  } catch (cause) { throw new DeviceSaveError(cause); }
   // Validate even the compatibility snapshot: damaged content is never silently overwritten.
-  const snapshot = raw === null ? initialFinanceState : validateFinanceState(JSON.parse(raw));
-  const baseRaw = storage.getItem(BASE_KEY);
+  const snapshot = snapshotCache?.raw === raw ? snapshotCache.state : raw === null ? initialFinanceState : validateFinanceState(JSON.parse(raw));
+  snapshotCache = { raw, state: snapshot };
   const base = baseRaw === null ? { epoch: "legacy", state: snapshot } : baseSchema.parse(JSON.parse(baseRaw));
-  let state = validateFinanceState(base.state);
   const prefix = `${ENTRY_PREFIX}${base.epoch}.`;
-  const entries: z.infer<typeof entrySchema>[] = [];
-  for (let index = 0; index < storage.length; index += 1) {
-    const key = storage.key(index);
-    if (!key?.startsWith(prefix)) continue;
-    const entry = storage.getItem(key);
-    if (entry === null) continue;
-    entries.push(entrySchema.parse(JSON.parse(entry)));
+  const entries: { raw: string; entry: JournalEntry }[] = [];
+  const nextEntryCache = new Map<string, { raw: string; entry: JournalEntry }>();
+  for (const stored of storedEntries) {
+    if (!stored.key.startsWith(prefix)) continue;
+    const cached = entryCache.get(stored.key);
+    const entry = cached?.raw === stored.raw ? cached.entry : entrySchema.parse(JSON.parse(stored.raw));
+    if (stored.key !== `${prefix}${entry.id}`) throw new DeviceRecoveryError();
+    const value = { raw: stored.raw, entry };
+    nextEntryCache.set(stored.key, value);
+    entries.push(value);
   }
-  entries.sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
-  for (const entry of entries) state = applyFinanceCommand(state, entry.command);
-  return { state, epoch: base.epoch, baseMissing: baseRaw === null, order: entries.at(-1)?.order ?? 0 };
+  entries.sort((a, b) => a.entry.order - b.entry.order || a.entry.id.localeCompare(b.entry.id));
+  const cachedPrefix = journalCache !== null && journalCache.baseRaw === baseRaw && baseRaw !== null &&
+    journalCache.entries.length <= entries.length && journalCache.entries.every((value, index) => value === entries[index]?.raw);
+  let state = cachedPrefix && journalCache ? journalCache.state : validateFinanceState(base.state);
+  const start = cachedPrefix && journalCache ? journalCache.entries.length : 0;
+  for (const entry of entries.slice(start)) state = applyFinanceCommand(state, entry.entry.command);
+  journalCache = { baseRaw, entries: entries.map((entry) => entry.raw), state };
+  entryCache = nextEntryCache;
+  return { state, epoch: base.epoch, baseMissing: baseRaw === null, order: entries.at(-1)?.entry.order ?? 0 };
 }
 
 export function readDeviceState(): { state: FinanceState; status: DeviceStatus } {
@@ -57,7 +81,7 @@ export function readDeviceState(): { state: FinanceState; status: DeviceStatus }
   if (!storage) return { state: initialFinanceState, status: "ready" };
   try { return { state: readJournal(storage).state, status: "ready" }; }
   catch (error) {
-    return { state: initialFinanceState, status: error instanceof DOMException ? "unavailable" : "damaged" };
+    return { state: initialFinanceState, status: error instanceof DeviceSaveError || error instanceof DOMException ? "unavailable" : "damaged" };
   }
 }
 
@@ -67,7 +91,7 @@ export function persistCommand(command: FinanceCommand): FinanceState {
   if (!storage) throw new DeviceSaveError();
   let current: ReturnType<typeof readJournal>;
   try { current = readJournal(storage); }
-  catch (error) { if (error instanceof DOMException) throw new DeviceSaveError(error); throw new DeviceRecoveryError(); }
+  catch (error) { if (error instanceof DeviceSaveError) throw error; if (error instanceof DOMException) throw new DeviceSaveError(error); throw new DeviceRecoveryError(); }
   // Validate against the latest persisted state before writing anything.
   const parsedCommand = financeCommandSchema.parse(command);
   applyFinanceCommand(current.state, parsedCommand);

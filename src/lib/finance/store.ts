@@ -83,7 +83,7 @@ class FinanceStore {
     return saved;
   }
   updateTransaction(id: string, patch: TransactionPatch): Transaction {
-    const normalized = patch.note === undefined ? patch : { ...patch, note: patch.note.trim() || undefined };
+    const normalized = patch.note === undefined ? patch : { ...patch, note: patch.note.trim() };
     const saved = this.commit({ action: "update_record", id, patch: normalized }).transactions.find((transaction) => transaction.id === id);
     if (!saved) throw new Error("Transaction not found");
     return saved;
