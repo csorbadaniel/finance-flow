@@ -2,6 +2,8 @@
 
 ## Audit fix clusters
 - [ ] Cluster 1 (approved): protect device data and concurrent writes; shared validation and CSV fidelity; pure finance rules/selectors; account-scoped backups; calendar-date fixes and tighter types. Add regressions, run the full suite, verify preview flows, then pause.
+  - Currency formatting remains unchanged per the user's decision.
+  - Blocker: existing demo test creates a record with category `personal` despite having no categories; user requires that test unchanged. Strict reference validation correctly rejects it. Do not weaken validation or claim the full suite passes.
 - [ ] Cluster 2 (awaiting “Proceed”): shared record form, view decomposition and ghost-code cleanup.
 - [ ] Cluster 3 (awaiting “Proceed”): request deadlines, recovery/loading states, measured performance and documentation.
 - [ ] Final audit reconciliation after all three clusters.
