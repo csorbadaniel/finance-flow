@@ -4,6 +4,8 @@
 - [ ] Cluster 1 (approved): protect device data and concurrent writes; shared validation and CSV fidelity; pure finance rules/selectors; account-scoped backups; calendar-date fixes and tighter types. Add regressions, run the full suite, verify preview flows, then pause.
   - Currency formatting remains unchanged per the user's decision.
   - Blocker: existing demo test creates a record with category `personal` despite having no categories; user requires that test unchanged. Strict reference validation correctly rejects it. Do not weaken validation or claim the full suite passes.
+  - Verification: 152 tests passed, 1 unchanged demo test failed (153 total, 28 files); latest compiler signal is clean. Preview verified concurrent tab saves/reload, faithful CSV round-trip, recovery download/cancel/reset, mobile recovery layout, authenticated backup upload/restore/delete and sign-out preserving device records. Test-created cloud backups were removed.
+  - Type work: shared validated entity/command interfaces and cast-free backup translation are implemented; project-wide compiler-flag tightening remains pending while the suite is blocked.
 - [ ] Cluster 2 (awaiting “Proceed”): shared record form, view decomposition and ghost-code cleanup.
 - [ ] Cluster 3 (awaiting “Proceed”): request deadlines, recovery/loading states, measured performance and documentation.
 - [ ] Final audit reconciliation after all three clusters.

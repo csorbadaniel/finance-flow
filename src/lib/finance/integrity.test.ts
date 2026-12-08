@@ -1,11 +1,27 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { exampleBackup, parseCsvBackup, parseJsonBackup, toCsv } from "./backup";
 import { initialFinanceState } from "./initialState";
-import { isInCurrentMonth } from "./selectors";
+import { getCategoryRecordCounts, getPurseBalances, isInCurrentMonth } from "./selectors";
 
 afterEach(() => vi.restoreAllMocks());
 
 describe("finance integrity regressions", () => {
+  it("reads legacy CSV while documenting its unavoidable default currency", () => {
+    const legacy = 'kind,id,name,parentId,level,isDefault,recordNumber,type,amount,categoryId,purseId,date,note\ncategory,food,Food,,1,,,,,,,,\npurse,cash,Cash,,,true,,,,,,,\ntransaction,record,,,,,00001,expense,10,food,cash,2026-12-03,Legacy note';
+    const data = parseCsvBackup(legacy);
+    expect(data.currency).toBe("HUF");
+    expect(data.transactions[0]?.amount).toBe(10);
+    expect(data.transactions[0]?.note).toBe("Legacy note");
+  });
+
+  it("centralizes descendant counts and signed purse balances", () => {
+    const state = { ...initialFinanceState, ...exampleBackup, currency: "HUF" as const };
+    expect(getCategoryRecordCounts(state).get("cat-food")).toBe(1);
+    expect(getCategoryRecordCounts(state).get("cat-food-groceries")).toBe(1);
+    expect(getPurseBalances(state).get("purse-cash")).toBe(-12500);
+    expect(getPurseBalances(state).get("purse-card")).toBe(450000);
+  });
+
   it.each([
     { ...exampleBackup, currency: "INVALID" },
     { ...exampleBackup, version: 99 },

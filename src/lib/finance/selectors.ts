@@ -139,3 +139,24 @@ export function sumByType(transactions: Transaction[]): MonthSummary {
   }
   return { income, expense, balance: income - expense };
 }
+
+/** Counts include records assigned to descendants, without per-row transaction scans. */
+export function getCategoryRecordCounts(state: FinanceState): Map<string, number> {
+  const counts = new Map(state.categories.map((category) => [category.id, 0]));
+  const paths = new Map(state.categories.map((category) => [category.id, getCategoryPath(state, category.id)]));
+  for (const transaction of state.transactions) {
+    for (const category of paths.get(transaction.categoryId) ?? []) {
+      counts.set(category.id, (counts.get(category.id) ?? 0) + 1);
+    }
+  }
+  return counts;
+}
+
+/** Signed balances share the same income/expense rule used by monthly totals. */
+export function getPurseBalances(state: FinanceState): Map<string, number> {
+  const balances = new Map(state.purses.map((purse) => [purse.id, 0]));
+  for (const transaction of state.transactions) {
+    balances.set(transaction.purseId, (balances.get(transaction.purseId) ?? 0) + (transaction.type === "income" ? transaction.amount : -transaction.amount));
+  }
+  return balances;
+}
