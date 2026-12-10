@@ -14,3 +14,6 @@
 - Account subscriptions use one reference-counted session store; cloud list keys include the account identity and asynchronous mutations guard account/device changes. Why: stale account labels and late restores must not affect another account or newer device edits.
 - CSV has a versioned metadata row and preserves all finance fields through a maintained parser; accept legacy CSV explicitly. Why: transferring data must not silently discard currency, icons or chronological ordering.
 - Browser downloads use the shared download helper. Why: normal backups and recovery copies need identical file handling.
+- Add and edit dialogs use one record draft form; dialogs own persistence and lifecycle, and keyed edit sessions reset drafts on record changes. Why: field validation and retry behavior must remain consistent without coupling form fields to store mutations.
+- Category counts and purse balances are calculated through finance selectors, not per-row view calculations. Why: aggregate rules remain shared and independently testable.
+- Keep the removed tutorial control disconnected from production while its unchanged legacy test still imports it. Why: cleanup must not delete or weaken an existing test contract.

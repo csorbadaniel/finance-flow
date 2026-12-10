@@ -5,7 +5,6 @@ import { AppearancePreference } from "@/components/settings/AppearancePreference
 import { CurrencyPreference } from "@/components/settings/CurrencyPreference";
 import { DataTransfer } from "@/components/settings/DataTransfer";
 import { CloudBackup } from "@/components/settings/CloudBackup";
-import { OnboardingRestart } from "@/components/settings/OnboardingRestart";
 import { DemoData } from "@/components/settings/DemoData";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { APP_BUILD_DATE, APP_NAME, APP_VERSION } from "@/lib/appInfo";
@@ -14,9 +13,9 @@ export const Route = createFileRoute("/settings")({
   head: () => ({
     meta: [
       { title: "Settings — FinanceFlow" },
-      { name: "description", content: "App preferences, tutorial restart and version information." },
+      { name: "description", content: "Manage preferences, device data, optional demo records and manual cloud backups." },
       { property: "og:title", content: "Settings — FinanceFlow" },
-      { property: "og:description", content: "App preferences, tutorial restart and version information." },
+      { property: "og:description", content: "Manage preferences, device data, optional demo records and manual cloud backups." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -65,7 +64,6 @@ function SettingsPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              <OnboardingRestart />
               <DemoData />
             </div>
           </CardContent>

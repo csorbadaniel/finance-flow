@@ -2,6 +2,7 @@ import { ChevronDown, ChevronRight, Pencil, Plus } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { getCategoryRecordCounts } from "@/lib/finance/selectors";
 import type { Category, FinanceState } from "@/lib/finance/types";
 
 interface CategoryTreeProps {
@@ -16,18 +17,15 @@ function getChildren(state: FinanceState, parentId: string | null): Category[] {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-function countRecords(state: FinanceState, categoryId: string): number {
-  return state.transactions.filter((t) => t.categoryId === categoryId).length;
-}
-
 interface CategoryNodeProps extends CategoryTreeProps {
   category: Category;
+  recordCounts: Map<string, number>;
 }
 
-function CategoryNode({ category, state, onAddChild, onEdit }: CategoryNodeProps) {
+function CategoryNode({ category, state, onAddChild, onEdit, recordCounts }: CategoryNodeProps) {
   const [isExpanded, setIsExpanded] = useState(true);
   const children = getChildren(state, category.id);
-  const recordCount = countRecords(state, category.id);
+  const recordCount = recordCounts.get(category.id) ?? 0;
 
   return (
     <li>
@@ -86,6 +84,7 @@ function CategoryNode({ category, state, onAddChild, onEdit }: CategoryNodeProps
               key={child.id}
               category={child}
               state={state}
+              recordCounts={recordCounts}
               onAddChild={onAddChild}
               onEdit={onEdit}
             />
@@ -98,6 +97,7 @@ function CategoryNode({ category, state, onAddChild, onEdit }: CategoryNodeProps
 
 export function CategoryTree({ state, onAddChild, onEdit }: CategoryTreeProps) {
   const roots = getChildren(state, null);
+  const recordCounts = getCategoryRecordCounts(state);
 
   if (roots.length === 0) {
     return (
@@ -114,6 +114,7 @@ export function CategoryTree({ state, onAddChild, onEdit }: CategoryTreeProps) {
           key={root.id}
           category={root}
           state={state}
+          recordCounts={recordCounts}
           onAddChild={onAddChild}
           onEdit={onEdit}
         />

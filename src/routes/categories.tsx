@@ -26,7 +26,7 @@ export const Route = createFileRoute("/categories")({
   component: CategoriesPage,
 });
 
-export function CategoriesPage() {
+function CategoriesPage() {
   const state = useFinance();
   const [dialogMode, setDialogMode] = useState<CategoryDialogMode | null>(null);
 

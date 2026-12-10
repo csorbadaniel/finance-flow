@@ -6,7 +6,10 @@
   - Blocker: existing demo test creates a record with category `personal` despite having no categories; user requires that test unchanged. Strict reference validation correctly rejects it. Do not weaken validation or claim the full suite passes.
   - Verification: 152 tests passed, 1 unchanged demo test failed (153 total, 28 files); latest compiler signal is clean. Preview verified concurrent tab saves/reload, faithful CSV round-trip, recovery download/cancel/reset, mobile recovery layout, authenticated backup upload/restore/delete and sign-out preserving device records. Test-created cloud backups were removed.
   - Type work: shared validated entity/command interfaces and cast-free backup translation are implemented; project-wide compiler-flag tightening remains pending while the suite is blocked.
-- [ ] Cluster 2 (awaiting “Proceed”): shared record form, view decomposition and ghost-code cleanup.
+- [ ] Cluster 2 (implemented; completion blocked by unchanged demo test): shared add/edit record form and keyed edit session; category counts and purse balances use finance selectors; removed three unused page exports, five unused UI files and four dependencies; tutorial control removed from Settings, legacy test-only component retained.
+  - Verification: all 39 affected tests pass; full suite has 155 passing tests and the same single demo-test failure (156 total, 30 files). Latest compiler signal is clean.
+  - Preview: desktop and mobile add/edit/reload/delete passed; reopening add clears its draft; six content screens open; Settings has no tutorial control; no horizontal overflow or runtime errors observed.
+  - Impact zone: Home and Records forms; Categories counts; Purses balances; Settings; Categories/Purses/Charts route exports. No cloud functions, persistence rules, existing tests, fixtures, examples or migrations changed.
 - [ ] Cluster 3 (awaiting “Proceed”): request deadlines, recovery/loading states, measured performance and documentation.
 - [ ] Final audit reconciliation after all three clusters.
 

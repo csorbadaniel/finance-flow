@@ -6,21 +6,16 @@ import { Button } from "@/components/ui/button";
 import { financeStore } from "@/lib/finance/store";
 import type { FinanceState, Purse } from "@/lib/finance/types";
 import { useMoneyFormatter } from "@/lib/finance/useFinance";
+import { getPurseBalances } from "@/lib/finance/selectors";
 
 interface PurseListProps {
   state: FinanceState;
   onEdit: (purse: Purse) => void;
 }
 
-/** Net balance of a purse: incomes minus expenses. */
-function getPurseBalance(state: FinanceState, purseId: string): number {
-  return state.transactions
-    .filter((t) => t.purseId === purseId)
-    .reduce((sum, t) => sum + (t.type === "income" ? t.amount : -t.amount), 0);
-}
-
 export function PurseList({ state, onEdit }: PurseListProps) {
   const money = useMoneyFormatter();
+  const balances = getPurseBalances(state);
   const handleSetDefault = (purse: Purse) => {
     if (purse.isDefault) return;
     try {
@@ -71,7 +66,7 @@ export function PurseList({ state, onEdit }: PurseListProps) {
               </p>
               <p className="text-xs text-muted-foreground">
                 {recordCount} record{recordCount === 1 ? "" : "s"} ·{" "}
-                {money(getPurseBalance(state, purse.id))}
+                {money(balances.get(purse.id) ?? 0)}
               </p>
             </div>
 

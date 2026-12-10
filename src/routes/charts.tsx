@@ -26,7 +26,7 @@ export const Route = createFileRoute("/charts")({
   component: ChartsPage,
 });
 
-export function ChartsPage() {
+function ChartsPage() {
   const state = useFinance();
   return (
     <AppShell title="Charts">

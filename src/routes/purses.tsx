@@ -23,7 +23,7 @@ export const Route = createFileRoute("/purses")({
   component: PursesPage,
 });
 
-export function PursesPage() {
+function PursesPage() {
   const state = useFinance();
   const [dialogMode, setDialogMode] = useState<PurseDialogMode | null>(null);
 
