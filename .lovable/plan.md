@@ -2,7 +2,7 @@
 
 ## Approval and execution rules
 
-- This plan does not start implementation. Approval explicitly authorizes **Cluster 1 only**.
+- This presentation confirms **Cluster 3 only** and does not start implementation. Approval does not authorize the final audit reconciliation.
 - Before each later cluster, confirm its scope and wait for explicit authorization. After completing a cluster, pause for “Proceed”; do not advance automatically.
 - Each cluster follows: confirm plan → implement → summarize → impact zone and testing.
 - Start each fix with a failing regression test. Fix the source, never weaken, skip, or delete tests to obtain a passing result. If an existing expectation conflicts with a requested behavior change, flag that conflict before proceeding.
@@ -32,13 +32,19 @@
 - Remove the misleading tutorial-restart control; do not build an unrequested tutorial.
 - Verify add/edit/delete flows, navigation, and Settings; run affected tests and the full suite. (Audit 8, UI portion of 9, 10, 12.)
 
-## Cluster 3 — UX and performance: held until instructed
+## Cluster 3 — UX and performance: proposed scope
 
-- Centralize request deadlines and recoverable errors for cloud/auth; handle rejected session and sign-out operations. Refresh after ambiguous mutations and prevent late restores from replacing newer edits.
-- Benchmark large histories before optimizing; reduce redundant calculations and use pagination or virtualization only where measurements support it, without truncating totals. Obtain separate approval for any new date-range limit or persistence change.
-- Verify loading/error states, accessibility, and mobile/desktop layouts; align fallback appearance without a redesign.
-- Add real-chart integration coverage and update stale documentation and the roadmap.
-- Run focused tests, the full suite, and preview checks for failures, retries, chart controls, and measured large-history flows. (Audit 4, 11, remaining 13, 14.)
+1. **Make cloud and account failures recoverable** — centralize request deadlines and recoverable error handling; cover rejected session and sign-out operations, refresh after ambiguous mutations, and prevent late restores from replacing newer edits. Preserve optional accounts and on-device records.
+2. **Measure before optimizing** — benchmark large histories, then reduce redundant calculations or add pagination/virtualization only where measurements support it. Never truncate totals; any new date-range limit or persistence change requires separate approval.
+3. **Verify the complete experience** — check loading/error states, accessibility, and mobile/desktop layouts; align fallback appearance without a redesign. Add real-chart integration coverage and update stale documentation and the roadmap.
+4. **Test and pause** — begin each fix with a failing regression test, run focused tests and the full suite, and verify failures, retries, chart controls, and measured large-history flows in the preview. Report the unchanged demo-test blocker honestly; do not edit, skip, or weaken that test.
+
+### Impact zone and verification
+
+- **Settings and account flows:** cloud backup loading, upload, restore, delete, sign-in/sign-out failures and retries, including stale-restore protection.
+- **Home, Records, Categories, Purses and Charts:** responsive behavior, accessible controls, chart integration and large-history measurements; optimize only demonstrated bottlenecks.
+- **Documentation:** record structural decisions and verification evidence without claiming the full suite passes while the unchanged demo test fails.
+- Finish with a specific summary, impact zone, measurements, test results and unresolved blockers, then pause before final audit reconciliation.
 
 ## Final audit reconciliation
 
