@@ -29,6 +29,24 @@ describe("account-scoped cloud lists", () => {
     client.clear();
   });
 
+  it("rejects a late restore after edits revert to identical contents", async () => {
+    const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    let resolve: ((value: { backup: { id: string }; payload: typeof exampleBackup }) => void) | undefined;
+    mocks.getBackup.mockImplementationOnce(() => new Promise((done) => { resolve = done; }));
+    const { result } = renderHook(() => useRestoreBackup(), { wrapper });
+    const before = financeStore.getState();
+    let pending: Promise<unknown> | undefined;
+    act(() => { pending = result.current.mutateAsync("test-backup"); });
+    await waitFor(() => expect(resolve).toBeDefined());
+    financeStore.setCurrency(before.currency === "EUR" ? "USD" : "EUR");
+    financeStore.setCurrency(before.currency);
+    resolve?.({ backup: { id: "test-backup" }, payload: exampleBackup });
+    await expect(pending).rejects.toThrow(/Device data changed/);
+    expect(financeStore.getState()).toEqual(before);
+    client.clear();
+  });
+
   it("does not reuse the previous account's list after switching identity", async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
