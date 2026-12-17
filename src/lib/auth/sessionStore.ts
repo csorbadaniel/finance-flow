@@ -1,5 +1,7 @@
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { getErrorMessage } from "@/lib/errors";
+import { withRequestDeadline } from "@/lib/requests";
 
 export interface AuthSnapshot { session: Session | null; isLoading: boolean; error: string | null; revision: number }
 export const serverAuthSnapshot: AuthSnapshot = { session: null, isLoading: true, error: null, revision: 0 };
@@ -25,11 +27,12 @@ export function subscribeAuth(listener: () => void): () => void {
       publish(session);
     });
     unsubscribe = () => data.subscription.unsubscribe();
-    void supabase.auth.getSession().then(({ data: sessionData, error }) => {
+    const sessionError = "Your account session could not be loaded. Try signing in again; your device data is unchanged.";
+    void withRequestDeadline(supabase.auth.getSession(), { message: sessionError }).then(({ data: sessionData, error }) => {
       if (generation !== currentGeneration || eventReceived) return;
-      publish(error ? null : sessionData.session, error ? "Your account session could not be loaded. Try signing in again; your device data is unchanged." : null);
-    }).catch(() => {
-      if (generation === currentGeneration && !eventReceived) publish(null, "Your account session could not be loaded. Try signing in again; your device data is unchanged.");
+      publish(error ? null : sessionData.session, error ? sessionError : null);
+    }).catch((error: unknown) => {
+      if (generation === currentGeneration && !eventReceived) publish(null, getErrorMessage(error, sessionError));
     });
   }
   return () => {

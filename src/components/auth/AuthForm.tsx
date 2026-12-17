@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
+import { getErrorMessage } from "@/lib/errors";
+import { withRequestDeadline } from "@/lib/requests";
 
 export type AuthFormMode = "signin" | "signup";
 
@@ -39,6 +41,7 @@ export function AuthForm({ mode }: AuthFormProps) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isSubmitting) return;
     const validationError = validate(email, password, mode);
     if (validationError) {
       setErrorMessage(validationError);
@@ -49,12 +52,15 @@ export function AuthForm({ mode }: AuthFormProps) {
     setIsSubmitting(true);
     try {
       const credentials = { email: email.trim(), password };
-      const { error } = isSignUp
-        ? await supabase.auth.signUp({
+      const request = isSignUp
+        ? supabase.auth.signUp({
             ...credentials,
             options: { emailRedirectTo: `${window.location.origin}/` },
           })
-        : await supabase.auth.signInWithPassword(credentials);
+        : supabase.auth.signInWithPassword(credentials);
+      const { error } = await withRequestDeadline(request, {
+        message: `The ${isSignUp ? "account creation" : "sign-in"} request took too long. Check your connection and try again.`,
+      });
 
       if (error) {
         setErrorMessage(error.message);
@@ -64,8 +70,8 @@ export function AuthForm({ mode }: AuthFormProps) {
       toast.success(isSignUp ? "Account created" : "Signed in");
       navigate({ to: "/" });
     } catch (error) {
-      console.error("[auth] unexpected failure", error);
-      setErrorMessage("Something went wrong. Please try again.");
+      console.error({ scope: "auth", action: isSignUp ? "sign_up" : "sign_in", event: "failure" });
+      setErrorMessage(getErrorMessage(error));
     } finally {
       setIsSubmitting(false);
     }

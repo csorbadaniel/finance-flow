@@ -21,6 +21,7 @@ class FinanceStore {
   private state: FinanceState = initialFinanceState;
   private status: DeviceStatus = "ready";
   private serialized = JSON.stringify(initialFinanceState);
+  private revision = 0;
   private listeners = new Set<Listener>();
   private listening = false;
 
@@ -33,9 +34,12 @@ class FinanceStore {
     if (serialized !== this.serialized) {
       this.state = loaded.state;
       this.serialized = serialized;
+      this.revision += 1;
     }
   }
   getState(): FinanceState { this.refresh(); return this.state; }
+  /** Increments for every committed edit, including edits that later revert the contents. */
+  getRevision(): number { this.refresh(); return this.revision; }
   getDeviceStatus(): DeviceStatus { this.refresh(); return this.status; }
   subscribe(listener: Listener): () => void {
     this.listeners.add(listener);
@@ -64,6 +68,7 @@ class FinanceStore {
       const next = persistCommand(command);
       this.state = next;
       this.serialized = JSON.stringify(next);
+      this.revision += 1;
       logDeviceMutation(command.action, "success");
       this.listeners.forEach((listener) => listener());
       return next;
@@ -123,6 +128,7 @@ class FinanceStore {
   resetDevice(): void {
     this.state = resetDeviceData();
     this.serialized = JSON.stringify(this.state);
+    this.revision += 1;
     this.status = "ready";
     this.listeners.forEach((listener) => listener());
   }

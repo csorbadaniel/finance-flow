@@ -13,7 +13,7 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 
-import { getAuthSnapshot, subscribeAuth } from "./sessionStore";
+import { getAuthSnapshot, retryAuthSession, subscribeAuth } from "./sessionStore";
 import * as requests from "@/lib/requests";
 
 afterEach(() => {
@@ -28,6 +28,23 @@ describe("session recovery", () => {
     const stop = subscribeAuth(() => {});
     await act(async () => { await Promise.resolve(); });
     expect(getAuthSnapshot()).toMatchObject({ isLoading: false, session: null, error: "The account check took too long. Try again." });
+    stop();
+  });
+
+  it("retries a failed session check without affecting device data", async () => {
+    getSession.mockResolvedValue({ data: { session: null }, error: null });
+    vi.spyOn(requests, "withRequestDeadline")
+      .mockRejectedValueOnce(new RequestDeadlineError("The account check took too long. Try again."))
+      .mockResolvedValueOnce({ data: { session: null }, error: null });
+    const stop = subscribeAuth(() => {});
+    await act(async () => { await Promise.resolve(); });
+    expect(getAuthSnapshot().error).toMatch(/took too long/);
+    await act(async () => {
+      retryAuthSession();
+      await Promise.resolve();
+    });
+    expect(getAuthSnapshot()).toMatchObject({ isLoading: false, error: null });
+    expect(getSession).toHaveBeenCalledTimes(2);
     stop();
   });
 });

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -21,12 +21,18 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 import { AuthForm } from "./AuthForm";
+import { RequestDeadlineError } from "@/lib/requests";
+import * as requests from "@/lib/requests";
 
 describe("AuthForm", () => {
   beforeEach(() => {
     signInWithPassword.mockReset().mockResolvedValue({ error: null });
     signUp.mockReset().mockResolvedValue({ error: null });
     navigate.mockReset();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("rejects an invalid email without calling the backend", async () => {
@@ -80,6 +86,19 @@ describe("AuthForm", () => {
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Invalid login credentials");
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("restores the form with actionable feedback when sign-in exceeds its deadline", async () => {
+    signInWithPassword.mockResolvedValue({ error: null });
+    vi.spyOn(requests, "withRequestDeadline").mockRejectedValue(new RequestDeadlineError("The sign-in request took too long. Please try again."));
+    const user = userEvent.setup();
+    render(<AuthForm mode="signin" />);
+    await user.type(screen.getByLabelText("Email"), "user@example.com");
+    await user.type(screen.getByLabelText("Password"), "password123");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("took too long");
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
     expect(navigate).not.toHaveBeenCalled();
   });
 

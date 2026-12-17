@@ -1,7 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect } from "react";
 import { getAuthSnapshot } from "@/lib/auth/sessionStore";
+import { withRequestDeadline } from "@/lib/requests";
 
 import { financeStore } from "@/lib/finance/store";
 import type { BackupData } from "@/lib/finance/backup";
@@ -19,7 +20,15 @@ export function useCloudBackups(isAuthenticated: boolean, accountId: string | nu
     void client.cancelQueries(stale);
     client.removeQueries(stale);
   }, [client, scope]);
-  const query = useQuery({ queryKey: [...cloudBackupsKey, scope], queryFn: ({ signal }) => list({ signal }), enabled: isAuthenticated && scope !== null });
+  const query = useQuery({
+    queryKey: [...cloudBackupsKey, scope],
+    queryFn: ({ signal }) => withRequestDeadline(list({ signal }), {
+      signal,
+      message: "The backup list took too long to load. Check your connection and try again.",
+    }),
+    enabled: isAuthenticated && scope !== null,
+    retry: false,
+  });
   return { ...query, data: isAuthenticated ? query.data : undefined };
 }
 
@@ -27,20 +36,32 @@ function assertSameAccount(revision: number): void {
   if (getAuthSnapshot().revision !== revision) throw new Error("Your account changed while this request was running. Device data is unchanged. Check your current account's backups before trying again.");
 }
 
+/** Reconcile only the originating session after a mutation actually settles, including lost responses. */
+function refreshAfterSettlement(request: PromiseLike<unknown>, revision: number, client: QueryClient): void {
+  const refresh = () => {
+    if (getAuthSnapshot().revision === revision) void client.invalidateQueries({ queryKey: cloudBackupsKey });
+  };
+  void Promise.resolve(request).then(refresh, refresh);
+}
+
 /** Packs the current device data into a parcel and drops it off. */
 export function useUploadBackup() {
   const upload = useServerFn(uploadBackup);
   const queryClient = useQueryClient();
   return useMutation({
+    retry: false,
     mutationFn: async (deviceLabel?: string) => {
       const revision = getAuthSnapshot().revision;
       const { categories, purses, transactions, currency } = financeStore.getState();
       const payload: BackupData = { categories, purses, transactions, currency };
-      const result = await upload({ data: { payload, ...(deviceLabel ? { deviceLabel } : {}) } });
+      const request = upload({ data: { payload, ...(deviceLabel ? { deviceLabel } : {}) } });
+      refreshAfterSettlement(request, revision, queryClient);
+      const result = await withRequestDeadline(request, {
+        message: "We couldn't confirm whether the backup was saved. Check the backup list before trying again; device data is unchanged.",
+      });
       assertSameAccount(revision);
       return result;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: cloudBackupsKey }),
   });
 }
 
@@ -48,12 +69,15 @@ export function useUploadBackup() {
 export function useRestoreBackup() {
   const fetchBackup = useServerFn(getBackup);
   return useMutation({
+    retry: false,
     mutationFn: async (id: string) => {
       const revision = getAuthSnapshot().revision;
-      const deviceBefore = JSON.stringify(financeStore.getState());
-      const { backup, payload } = await fetchBackup({ data: { id } });
+      const deviceRevision = financeStore.getRevision();
+      const { backup, payload } = await withRequestDeadline(fetchBackup({ data: { id } }), {
+        message: "The backup took too long to load. Device data is unchanged. Check your connection and try again.",
+      });
       assertSameAccount(revision);
-      if (JSON.stringify(financeStore.getState()) !== deviceBefore) throw new Error("Device data changed while the backup was loading. It wasn't replaced. Review your records and try restoring again.");
+      if (financeStore.getRevision() !== deviceRevision) throw new Error("Device data changed while the backup was loading. It wasn't replaced. Review your records and try restoring again.");
       financeStore.replaceData(payload);
       return backup;
     },
@@ -65,12 +89,16 @@ export function useDeleteBackup() {
   const remove = useServerFn(deleteBackup);
   const queryClient = useQueryClient();
   return useMutation({
+    retry: false,
     mutationFn: async (id: string) => {
       const revision = getAuthSnapshot().revision;
-      const result = await remove({ data: { id } });
+      const request = remove({ data: { id } });
+      refreshAfterSettlement(request, revision, queryClient);
+      const result = await withRequestDeadline(request, {
+        message: "We couldn't confirm whether the backup was deleted. Check the backup list before trying again; device data is unchanged.",
+      });
       assertSameAccount(revision);
       return result;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: cloudBackupsKey }),
   });
 }

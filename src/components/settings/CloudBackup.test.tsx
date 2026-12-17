@@ -4,7 +4,8 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 
 const mocks = vi.hoisted(() => ({
-  auth: { isAuthenticated: false, isLoading: false },
+  auth: { isAuthenticated: false, isLoading: false, error: null as string | null },
+  retryAuthSession: vi.fn(),
   list: { data: undefined as unknown, isLoading: false, isError: false, error: null as Error | null, refetch: vi.fn() },
   upload: vi.fn(),
   restore: vi.fn(),
@@ -14,6 +15,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/auth/useAuth", () => ({ useAuth: () => mocks.auth }));
+vi.mock("@/lib/auth/sessionStore", () => ({ retryAuthSession: mocks.retryAuthSession }));
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ to, children }: { to: string; children: ReactNode }) => <a href={to}>{children}</a>,
 }));
@@ -35,6 +37,8 @@ const parcel = {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.auth.isAuthenticated = false;
+  mocks.auth.isLoading = false;
+  mocks.auth.error = null;
   mocks.list.data = undefined;
   mocks.list.isError = false;
   mocks.list.error = null;
@@ -45,6 +49,23 @@ describe("cloud backup card", () => {
     render(<CloudBackup />);
     expect(screen.getByRole("link", { name: /sign in/i })).toHaveAttribute("href", "/signin");
     expect(screen.getByRole("button", { name: /back up now/i })).toBeDisabled();
+  });
+
+  it("announces session loading without presenting the member as a guest", () => {
+    mocks.auth.isLoading = true;
+    render(<CloudBackup />);
+    expect(screen.getByRole("status")).toHaveTextContent("Checking account…");
+    expect(screen.queryByRole("link", { name: /sign in/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /back up now/i })).toBeDisabled();
+  });
+
+  it("offers a session retry while keeping device features independent", async () => {
+    mocks.auth.error = "Your account session could not be loaded.";
+    const user = userEvent.setup();
+    render(<CloudBackup />);
+    expect(screen.getByRole("alert")).toHaveTextContent("could not be loaded");
+    await user.click(screen.getByRole("button", { name: "Retry account check" }));
+    expect(mocks.retryAuthSession).toHaveBeenCalledTimes(1);
   });
 
   it("lists a member's parcels with date and European size format", () => {
